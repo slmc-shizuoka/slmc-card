@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>スマートライフメンバーズクラブ 正会員証書 印刷アプリ (A4・B5対応)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;500;600;700&family=Shippori+Mincho:wght@400;500;600;700&family=Yuji+Syuku&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./css/style.css">
+  <style id="dynamic-print-style">
+    @page {
+      size: 297mm 210mm;
+      size: A4 landscape;
+      margin: 0;
+    }
+    @media print {
+      html, body, .app-shell, .preview-workspace, .paper-sheet {
+        width: 297mm !important;
+        height: 210mm !important;
+      }
+      .paper-sheet {
+        padding: 0mm !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<div class="app-shell">
+  <!-- Left Control Panel -->
+  <aside class="sidebar">
+    <div class="app-header">
+      <div class="badge-row">
+        <span class="badge-embedded">✓ 正規証書デザイン適用済み</span>
+        <span class="badge-paper">A4 / B5 両対応</span>
+      </div>
+      <h1>スマートライフメンバーズクラブ<br>正会員証書 印刷アプリ</h1>
+      <p>名前と会員番号（8桁）を入力し、用紙サイズ（A4横／B5横）を選んでそのまま印刷できます。</p>
+    </div>
+
+    <!-- 1. Member Name -->
+    <div class="card">
+      <label class="field-label" for="input-name">
+        <span>① 名前（会員氏名）</span>
+        <span id="name-status" class="status-pill neutral">未入力</span>
+      </label>
+      <input
+        id="input-name"
+        type="text"
+        class="text-input"
+        placeholder="例：山田 太郎"
+        autocomplete="off"
+        autofocus
+      >
+      <div id="dono-alert" class="inline-alert">
+        <span>※「殿」は証書に印字済みです</span>
+        <button type="button" id="btn-strip-dono" class="mini-btn">末尾の「殿」を除く</button>
+      </div>
+      <p class="field-hint">※「殿」は証書側に印刷されているため、お名前のみ入力してください。長いお名前も「殿」と重ならないよう自動調整されます。</p>
+      <div class="seg-group" role="group" aria-label="名前の配置">
+        <button type="button" class="seg-btn active" id="align-name-center">下線の中央（標準）</button>
+        <button type="button" class="seg-btn" id="align-name-right">「殿」の手前に寄せる</button>
+      </div>
+    </div>
+
+    <!-- 2. Member Number (8 digits) -->
+    <div class="card">
+      <label class="field-label" for="input-no">
+        <span>② No.（会員番号・8桁数字）</span>
+        <span id="no-status" class="status-pill neutral">0 / 8 桁</span>
+      </label>
+      <input
+        id="input-no"
+        type="text"
+        inputmode="numeric"
+        class="text-input mono"
+        placeholder="01234567"
+        autocomplete="off"
+      >
+      <div id="pad-zero-bar" class="inline-alert">
+        <span id="pad-zero-msg">8桁未満です</span>
+        <button type="button" id="btn-pad-zero" class="mini-btn">先頭を0埋めして8桁にする</button>
+      </div>
+      <p class="field-hint">※全角数字で入力しても自動で半角数字に変換されます（先頭の「0」も保持されます）。</p>
+      <div class="seg-group" role="group" aria-label="会員番号の配置">
+        <button type="button" class="seg-btn active" id="align-no-center">枠内の中央（標準）</button>
+        <button type="button" class="seg-btn" id="align-no-left">「№」のすぐ右寄せ</button>
+      </div>
+    </div>
+
+    <!-- 3. Paper Size Selection (A4 / B5) -->
+    <div class="card">
+      <div class="field-label">
+        <span>③ 印刷用紙サイズ</span>
+        <span id="paper-dim-pill" class="status-pill info">297 × 210 mm</span>
+      </div>
+      <div class="paper-grid" role="group" aria-label="印刷用紙サイズ選択">
+        <button type="button" class="paper-btn active" id="btn-paper-a4">
+          <span class="paper-title">A4 横</span>
+          <span class="paper-dim">297 × 210 mm</span>
+        </button>
+        <button type="button" class="paper-btn" id="btn-paper-b5">
+          <span class="paper-title" id="b5-btn-title">B5 横</span>
+          <span class="paper-dim" id="b5-btn-dim">257 × 182 mm (JIS)</span>
+        </button>
+      </div>
+      <label class="checkbox-row" style="margin-top:2px;">
+        <input type="checkbox" id="chk-safe-margin">
+        <span>プリンターの端切れ防止余白（<span id="safe-margin-mm-label">4mm</span>）を確保する<br><small style="color:#64748b;">※外枠の端が切れる複合機・レーザープリンターで有効</small></span>
+      </label>
+      <p class="field-hint" id="paper-print-hint">※印刷画面の用紙サイズも「A4」になっているかご確認ください。</p>
+    </div>
+
+    <!-- 4. Print & Save Actions -->
+    <div class="action-group">
+      <button type="button" id="btn-print" class="btn-primary">
+        <span id="btn-print-label">🖨️ 証書を A4横 で印刷する（PDF保存）</span>
+      </button>
+
+      <div class="btn-row-secondary">
+        <button type="button" id="btn-save-png" class="btn-secondary" title="選択中の用紙比率で証書と文字を合成した高解像度PNG画像を保存します">
+          💾 PNG画像で保存
+        </button>
+        <button type="button" id="btn-clear" class="btn-secondary" title="用紙サイズや位置の設定は残したまま入力文字だけ消去します">
+          🧹 入力クリア
+        </button>
+      </div>
+    </div>
+
+    <!-- 5. Fine Adjustment Accordion -->
+    <details class="adjust-panel">
+      <summary>⚙️ 書体・文字サイズ・位置・B5規格の微調整</summary>
+      <div class="adjust-body">
+        <div>
+          <div class="adjust-section-title">書体・文字色</div>
+          <div style="display:flex; flex-direction:column; gap:8px; margin-top:6px;">
+            <select id="sel-font" class="select-input">
+              <option value="mincho-std">上品な明朝体（しっぽり明朝 / 游明朝 / ヒラギノ明朝）</option>
+              <option value="mincho-classic">格調高い正統明朝（源ノ明朝 / MS P明朝）</option>
+              <option value="kaisho">楷書・筆文字風（正楷書体 / 佑字 / 楷書系）</option>
+            </select>
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;">
+              <select id="sel-weight" class="select-input">
+                <option value="500" selected>太さ：標準（証書馴染み）</option>
+                <option value="600">太さ：やや太め</option>
+                <option value="700">太さ：太字</option>
+                <option value="400">太さ：細め</option>
+              </select>
+              <select id="sel-color" class="select-input">
+                <option value="#2c2724" selected>色：証書馴染み墨色</option>
+                <option value="#1a1817">色：濃墨</option>
+                <option value="#000000">色：純黒</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="adjust-section-title">名前のサイズ・位置調整</div>
+          <div style="display:flex; flex-direction:column; gap:6px; margin-top:6px;">
+            <div class="control-grid">
+              <span>文字サイズ</span>
+              <input type="range" id="rng-name-size" min="36" max="115" step="1" value="72">
+              <input type="number" id="num-name-size" min="36" max="115" step="1" value="72">
+            </div>
+            <div class="control-grid">
+              <span>左右 (X)</span>
+              <input type="range" id="rng-name-dx" min="-250" max="250" step="1" value="0">
+              <input type="number" id="num-name-dx" min="-250" max="250" step="1" value="0">
+            </div>
+            <div class="control-grid">
+              <span>上下 (Y)</span>
+              <input type="range" id="rng-name-dy" min="-120" max="120" step="1" value="0">
+              <input type="number" id="num-name-dy" min="-120" max="120" step="1" value="0">
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="adjust-section-title">No.（8桁数字）のサイズ・位置・字間調整</div>
+          <div style="display:flex; flex-direction:column; gap:6px; margin-top:6px;">
+            <div class="control-grid">
+              <span>文字サイズ</span>
+              <input type="range" id="rng-no-size" min="30" max="82" step="1" value="58">
+              <input type="number" id="num-no-size" min="30" max="82" step="1" value="58">
+            </div>
+            <div class="control-grid">
+              <span>字間スペース</span>
+              <input type="range" id="rng-no-track" min="0" max="18" step="0.5" value="5">
+              <input type="number" id="num-no-track" min="0" max="18" step="0.5" value="5">
+            </div>
+            <div class="control-grid">
+              <span>左右 (X)</span>
+              <input type="range" id="rng-no-dx" min="-180" max="180" step="1" value="0">
+              <input type="number" id="num-no-dx" min="-180" max="180" step="1" value="0">
+            </div>
+            <div class="control-grid">
+              <span>上下 (Y)</span>
+              <input type="range" id="rng-no-dy" min="-80" max="80" step="1" value="0">
+              <input type="number" id="num-no-dy" min="-80" max="80" step="1" value="0">
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="adjust-section-title">B5用紙規格（国内標準 JIS / 海外規格 ISO）</div>
+          <div style="margin-top:6px;">
+            <select id="sel-b5-variant" class="select-input">
+              <option value="b5" selected>JIS B5（257 × 182 mm・日本の一般的なB5用紙）</option>
+              <option value="iso-b5">ISO B5（250 × 176 mm・海外規格B5用紙）</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:6px; padding-top:4px; border-top:1px solid #e2e8f0;">
+          <label class="checkbox-row">
+            <input type="checkbox" id="chk-drag">
+            <span>プレビュー上の文字をマウスドラッグで移動する</span>
+          </label>
+          <label class="checkbox-row">
+            <input type="checkbox" id="chk-guides">
+            <span>印字枠ガイド（青点線）を表示する</span>
+          </label>
+          <button type="button" id="btn-reset-pos" class="mini-btn" style="margin-top:4px; padding:7px;">
+            ↺ 文字サイズ・位置を初期値に戻す
+          </button>
+        </div>
+      </div>
+    </details>
+  </aside>
+
+  <!-- Right Live Preview -->
+  <main class="preview-workspace">
+    <div id="preview-toolbar" class="preview-toolbar">
+      <span id="preview-title" class="preview-paper-tag">📄 印刷プレビュー：A4横（297mm × 210mm）</span>
+      <span id="coord-readout">証書解像度: 2004 × 1398 px（原本無加工・自動比率維持）</span>
+    </div>
+
+    <div id="paper-sheet" class="paper-sheet">
+      <!-- Solid paper fill SVG ensures cream background prints even if browser 'Background graphics' is OFF -->
+      <svg class="cert-bg-fill" viewBox="0 0 10 10" preserveAspectRatio="none" aria-hidden="true">
+        <rect width="10" height="10" fill="#fbf9d1"/>
+      </svg>
+
+      <div id="cert-stage" class="cert-stage">
+        <img id="cert-img" class="cert-img" src="./assets/certificate.png" alt="スマートライフメンバーズクラブ 正会員証書">
+        <svg
+          id="cert-svg"
+          class="cert-overlay-svg"
+          viewBox="0 0 2004 1398"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <!-- Visual calibration guides (hidden when printing and off by default) -->
+          <rect class="guide-box" x="550" y="572" width="784" height="84" rx="4"/>
+          <rect class="guide-box" x="828" y="1280" width="386" height="58" rx="8"/>
+
+          <text
+            id="svg-name"
+            x="962"
+            y="641"
+            text-anchor="middle"
+            fill="#2c2724"
+            font-size="72"
+            font-weight="500"
+          ></text>
+
+          <text
+            id="svg-no"
+            x="1022"
+            y="1329"
+            text-anchor="middle"
+            fill="#2c2724"
+            font-size="58"
+            font-weight="500"
+            style="font-variant-numeric: tabular-nums;"
+          ></text>
+        </svg>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="./js/app.js"></script>
+</body>
+</html>
